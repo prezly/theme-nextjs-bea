@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!result) {
-        // Not a hub: answer like any unknown API route (see `app/api/[...catch]/route.ts`).
+        // Not a hub: answer like any unknown API route (see `app/api/[[...catch]]/route.ts`).
         return new Response('404 Not Found', { status: 404, statusText: 'Not Found' });
     }
 
