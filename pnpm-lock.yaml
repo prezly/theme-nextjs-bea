@@ -37,8 +37,8 @@ importers:
         specifier: 0.72.0
         version: 0.72.0
       '@prezly/theme-kit-nextjs':
-        specifier: 10.16.3
-        version: 10.16.3(@playwright/test@1.61.1)(@prezly/sdk@26.18.0)(next@15.5.28(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@22.13.5)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.85.1))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 10.17.0
+        version: 10.17.0(@playwright/test@1.61.1)(@prezly/sdk@26.18.0)(next@15.5.28(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@22.13.5)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.85.1))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@prezly/uploadcare':
         specifier: 2.6.0
         version: 2.6.0
@@ -1452,18 +1452,18 @@ packages:
   '@prezly/story-content-format@0.72.0':
     resolution: {integrity: sha512-0EDVMk7XjOJJAu2a1AaWm6zy4PF2x0MuloXToc7+D/YAFwyXN6F+NRzZF2lTJ1dpyTI/DX+VMLfcnWY7QvgtiQ==}
 
-  '@prezly/theme-kit-core@10.16.3':
-    resolution: {integrity: sha512-eWzvdivO7MDegur22om3IO6vX21uK3cUJenTiHCvWZJ/6iFzraaRXNTvIsk+v1cGSWC7twSMFCoe2Uhfp0aLsw==}
+  '@prezly/theme-kit-core@10.17.0':
+    resolution: {integrity: sha512-gNNKUq/kczh/39HrKjo82H/svX71xiVzeiZdLqw57wpKqXEM0xy/gs0XhcXJzNCaGtUtwYyY6MfjgSvLy442yA==}
     engines: {node: '>= 16.x', npm: '>= 8.x'}
     peerDependencies:
       '@prezly/sdk': 21.12.0 || ^23.0.1 || ^26.16.0
 
-  '@prezly/theme-kit-intl@10.16.3':
-    resolution: {integrity: sha512-x5LjI4mDNQDZOwSENW03EuBqN/akC7rZxGws08X3GQ9lgXEpn+Uhf73Xacljb7svS6b//xmIQSay3pZiPJw7Eg==}
+  '@prezly/theme-kit-intl@10.17.0':
+    resolution: {integrity: sha512-IkOsm9TRo6z8E0JsPLdIWeHgeOTpL/n5ZzV0uJZp/vFXBWu5nILyIxABKZVWo/99wfZw0aVJlYlJLPSkQvKGeQ==}
     engines: {node: '>= 14.x', npm: '>= 7.x'}
 
-  '@prezly/theme-kit-nextjs@10.16.3':
-    resolution: {integrity: sha512-WdFWQO6UUzAyvCW49/K/qeiOw24WprDDfFE/aabPTCBPGwU8EEUOMKF038h4xtUSP/CBy5RG7sB6svV9XEfh4w==}
+  '@prezly/theme-kit-nextjs@10.17.0':
+    resolution: {integrity: sha512-8gN/Z25WZTZxhOSs6JZUgX8u89v3JqF5VBb9nI5U6JzA6pmMavo0dY0nrtUMJa3DznqYUle4GZktyvpz8e5oBQ==}
     engines: {node: '>= 18.18.0', npm: '>= 8.x'}
     peerDependencies:
       '@playwright/test': 1.x
@@ -1475,8 +1475,8 @@ packages:
       '@playwright/test':
         optional: true
 
-  '@prezly/theme-kit-react@10.16.3':
-    resolution: {integrity: sha512-F/Va3UomGolBTpcJULGlKqlrtIJCDVkv4j66/7SlpH/UZfK9YwgLwBuuFFGcJyrWxyMslWFhicc9ZUvNjHCmmw==}
+  '@prezly/theme-kit-react@10.17.0':
+    resolution: {integrity: sha512-5Y2DD+JbLRHAXvjaR6vu/ejiYD4iAEpQBSsrz/0u1w5UreV1osAZcgnX9OCHkRvIa1t0J9sPYTLC3OHhJA5v0Q==}
     engines: {node: '>= 20.x', npm: '>= 8.x'}
     peerDependencies:
       react: ^18.x || ^19.x
@@ -5717,27 +5717,27 @@ snapshots:
       '@prezly/uploads': 0.2.1
       is-plain-object: 5.0.0
 
-  '@prezly/theme-kit-core@10.16.3(@prezly/sdk@26.18.0)':
+  '@prezly/theme-kit-core@10.17.0(@prezly/sdk@26.18.0)':
     dependencies:
       '@prezly/sdk': 26.18.0
-      '@prezly/theme-kit-intl': 10.16.3
+      '@prezly/theme-kit-intl': 10.17.0
       '@prezly/uploadcare': 2.4.4
       '@technically/is-not-undefined': 1.0.0
       '@technically/omit-undefined': 1.0.4
       parse-data-url: 6.0.0
       url-pattern: 1.0.3
 
-  '@prezly/theme-kit-intl@10.16.3':
+  '@prezly/theme-kit-intl@10.17.0':
     dependencies:
       '@technically/is-not-undefined': 1.0.0
 
-  '@prezly/theme-kit-nextjs@10.16.3(@playwright/test@1.61.1)(@prezly/sdk@26.18.0)(next@15.5.28(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@22.13.5)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.85.1))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@prezly/theme-kit-nextjs@10.17.0(@playwright/test@1.61.1)(@prezly/sdk@26.18.0)(next@15.5.28(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@22.13.5)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.85.1))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@noble/hashes': 1.8.0
       '@prezly/sdk': 26.18.0
-      '@prezly/theme-kit-core': 10.16.3(@prezly/sdk@26.18.0)
-      '@prezly/theme-kit-intl': 10.16.3
-      '@prezly/theme-kit-react': 10.16.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@prezly/theme-kit-core': 10.17.0(@prezly/sdk@26.18.0)
+      '@prezly/theme-kit-intl': 10.17.0
+      '@prezly/theme-kit-react': 10.17.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@technically/is-not-undefined': 1.0.0
       '@technically/omit-undefined': 1.0.4
       json-stable-stringify: 1.3.0
@@ -5749,9 +5749,9 @@ snapshots:
     optionalDependencies:
       '@playwright/test': 1.61.1
 
-  '@prezly/theme-kit-react@10.16.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@prezly/theme-kit-react@10.17.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@prezly/theme-kit-intl': 10.16.3
+      '@prezly/theme-kit-intl': 10.17.0
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
