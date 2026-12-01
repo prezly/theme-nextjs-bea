@@ -1,5 +1,6 @@
 import { Environment, Locale } from '@prezly/theme-kit-nextjs';
-import { IntlMiddleware } from '@prezly/theme-kit-nextjs/middleware';
+import { IntlMiddleware, withErrorResponse } from '@prezly/theme-kit-nextjs/middleware';
+import * as Sentry from '@sentry/nextjs';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { configureAppRouter, initPrezlyClient } from '@/adapters/server';
@@ -122,7 +123,23 @@ function isMultipartPostWithoutServerAction(request: NextRequest) {
     );
 }
 
-export async function middleware(request: NextRequest) {
+/**
+ * The middleware must never throw. When it throws (for example when the Prezly API is
+ * down), Next.js sends its 500 page and, for a compressed response, then also renders the
+ * not-found page into the response it already sent. That render fails with "Cannot append
+ * headers after they are sent to the client" (DEV-25119).
+ *
+ * Instead, answer with a 503 and `Retry-After` when the Prezly API is unavailable, and with a
+ * 500 for other errors. The error does not reach Next.js, so report it here.
+ */
+export const middleware = withErrorResponse(handleRequest, {
+    onError(error, { status }) {
+        console.error(error);
+        Sentry.captureException(error, { tags: { middleware_response_status: String(status) } });
+    },
+});
+
+async function handleRequest(request: NextRequest) {
     if (isMultipartPostWithoutServerAction(request)) {
         return new NextResponse(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     }
