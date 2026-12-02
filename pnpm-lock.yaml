@@ -28,8 +28,8 @@ importers:
         specifier: 4.3.0
         version: 4.3.0(react@19.2.8)
       '@prezly/content-renderer-react-js':
-        specifier: 0.45.4
-        version: 0.45.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 0.45.6
+        version: 0.45.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@prezly/sdk':
         specifier: 26.18.0
         version: 26.18.0
@@ -1430,8 +1430,8 @@ packages:
   '@prezly/content-format@0.72.0':
     resolution: {integrity: sha512-I2Nv/b6NpB9/uMZ0Mb1hZOTdWRi04NtHUYV5ipjmOVCp2z5LoR9xMO1iW1OmMtTUR/fh36yKJvVnnEHdth7BNw==}
 
-  '@prezly/content-renderer-react-js@0.45.4':
-    resolution: {integrity: sha512-1D2+qCOEYHQLnAPgsmZ+n7Td+/tgXFfn0NlyLt+9RqAXE1nowq50Zqnepqp0VKLLRx3Yf6noH95uYh67zU4tJA==}
+  '@prezly/content-renderer-react-js@0.45.6':
+    resolution: {integrity: sha512-1XKvrJ00SSc43LQ0tbLBC9GvkS/qq6NUz9xcw26CXR6DNjkoopIxND6fsVscLEeb+RtSGEK6Aqm9Gu3ZVHbwSg==}
     peerDependencies:
       react: ^18 || ^19
       react-dom: ^18 || ^19
@@ -3868,9 +3868,6 @@ packages:
       '@types/node':
         optional: true
 
-  shave@5.1.0:
-    resolution: {integrity: sha512-WLL/4JZyRpfvRP/n+rODovGQuieF+m4QTp4gThKTx69ATLIq7wX3vWvo+iPBjG5JVvzsOA5pNc2rSniGcP3hUg==}
-
   shebang-command@2.0.0:
     resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
     engines: {node: '>=8'}
@@ -5678,7 +5675,7 @@ snapshots:
       '@prezly/uploads': 0.2.1
       is-plain-object: 5.0.0
 
-  '@prezly/content-renderer-react-js@0.45.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@prezly/content-renderer-react-js@0.45.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@prezly/linear-partition': 1.0.3
       '@prezly/sdk': 26.18.0
@@ -5691,7 +5688,6 @@ snapshots:
       react-dom: 19.2.8(react@19.2.8)
       react-modal: 3.16.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       resize-observer-polyfill: 1.5.1
-      shave: 5.1.0
       social-links: 1.15.1
 
   '@prezly/linear-partition@1.0.3':
@@ -8162,8 +8158,6 @@ snapshots:
       '@img/sharp-win32-x64': 0.35.5
       '@types/node': 22.13.5
     optional: true
-
-  shave@5.1.0: {}
 
   shebang-command@2.0.0:
     dependencies:
