@@ -1,59 +1,61 @@
-import { Link } from '@/components/Link';
-import { StoryImage } from '@/components/StoryImage';
-import { IconGlobe } from '@/icons';
+import { Category } from '@prezly/sdk';
+
+import { useLocale, useThemeSettings } from '@/adapters/client';
+import { StoryCard } from '@/components/StoryCards';
+import { usePreviewSettings } from '@/hooks';
 import type { ListStory } from '@/types';
-import { getNewsroomPlaceholderColors, type PublicNewsroom } from '@/utils';
+import {
+    getNewsroomPlaceholderColors,
+    parseBoolean,
+    type PublicNewsroom,
+    withoutParentCategories,
+} from '@/utils';
 
 import styles from './RelatedStoryCard.module.scss';
 
 interface Props {
     newsroom: PublicNewsroom;
     story: ListStory;
-    /** Absolute story URL, with the theme's reverse-proxy prefix already applied. */
-    url: string;
 }
 
-export function RelatedStoryCard({ newsroom, story, url }: Props) {
-    const { description } = story.oembed;
+export function RelatedStoryCard({ newsroom, story }: Props) {
+    const locale = useLocale();
+    const settings = useThemeSettings();
+    const previewSettings = usePreviewSettings();
+    const showDate = previewSettings
+        ? parseBoolean(previewSettings.show_date ?? String(settings.show_date))
+        : settings.show_date;
+    const showSubtitle = previewSettings
+        ? parseBoolean(previewSettings.show_subtitle ?? String(settings.show_subtitle))
+        : settings.show_subtitle;
+    const variant =
+        (previewSettings?.story_card_variant as typeof settings.story_card_variant | undefined) ??
+        settings.story_card_variant;
 
     return (
-        // The wrapper is the size container the card's stacked layout responds to.
         <div className={styles.wrapper}>
-            <div className={styles.card}>
-                <div className={styles.imageWrapper}>
-                    {/* A wide image fills the 180px box at two or three times its width,
-                        so request a larger file than the box suggests. */}
-                    <StoryImage
-                        fallback={{ image: newsroom.newsroom_logo, text: newsroom.name }}
-                        placeholder={getNewsroomPlaceholderColors(newsroom)}
-                        placeholderClassName={styles.placeholder}
-                        size="big"
-                        thumbnailImage={story.thumbnail_image}
-                        title={story.title}
-                    />
-                </div>
-                <div className={styles.content}>
-                    <h3 className={styles.title}>
-                        {/* Stretched over the whole card, so it is the card's only link. */}
-                        <Link className={styles.link} href={url}>
-                            {story.title}
-                        </Link>
-                    </h3>
-                    {description && <p className={styles.description}>{description}</p>}
-                    <p className={styles.domain}>
-                        <IconGlobe aria-hidden className={styles.icon} />
-                        <span className={styles.domainName}>{getHost(url)}</span>
-                    </p>
-                </div>
-            </div>
+            <StoryCard
+                compactHorizontal
+                external={false}
+                fallback={{ image: newsroom.newsroom_logo, text: newsroom.name }}
+                forceAspectRatio
+                layout="horizontal"
+                placeholder={getNewsroomPlaceholderColors(newsroom)}
+                publishedAt={story.published_at}
+                showDate={showDate}
+                showSubtitle={showSubtitle}
+                size="small"
+                slug={story.slug}
+                subtitle={story.subtitle}
+                thumbnailImage={story.thumbnail_image}
+                title={story.title}
+                titleAsString={story.title}
+                translatedCategories={Category.translations(
+                    withoutParentCategories(story.categories),
+                    locale,
+                )}
+                variant={variant}
+            />
         </div>
     );
-}
-
-function getHost(url: string) {
-    try {
-        return new URL(url).host;
-    } catch {
-        return url;
-    }
 }

@@ -1,3 +1,10 @@
 .placeholder {
     opacity: 0.5;
 }
+
+.cards {
+    display: grid;
+    grid-auto-rows: 1fr;
+    gap: $spacing-6;
+    margin: $spacing-6 0;
+}
