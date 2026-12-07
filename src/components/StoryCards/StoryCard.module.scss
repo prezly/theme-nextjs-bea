@@ -271,6 +271,9 @@
         justify-content: center;
         flex: 1;
         min-width: 0;
+        // Keep the subtitle's fit budget independent of whether it is in flow.
+        height: 180px;
+        box-sizing: border-box;
         padding: $spacing-4;
         overflow: hidden;
     }
@@ -345,9 +348,8 @@
         }
 
         .content {
-            flex: auto;
-            min-height: 192px;
-            box-sizing: border-box;
+            flex: none;
+            height: 192px;
         }
     }
 }

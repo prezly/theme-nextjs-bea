@@ -12,6 +12,7 @@ import { CategoriesList } from '../CategoriesList';
 import { StoryImage } from '../StoryImage';
 
 import styles from './StoryCard.module.scss';
+import { subtitleFits as measureSubtitleFits } from './subtitleFits';
 
 type Props = {
     anchor?: string;
@@ -64,42 +65,33 @@ export function StoryCard({
     const subtitleRef = useRef<HTMLParagraphElement>(null);
     const [subtitleFits, setSubtitleFits] = useState(false);
 
+    // Re-observe after content/settings changes, including newly mounted date/category elements.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: These inputs change the measured DOM, not the measurement closure.
     useEffect(() => {
-        if (!compactHorizontal || !showSubtitle || !subtitle) return;
+        if (!compactHorizontal || layout !== 'horizontal' || !showSubtitle || !subtitle) return;
         const content = contentRef.current;
         const subtitleElement = subtitleRef.current;
         if (!content || !subtitleElement) return;
 
         const measure = () => {
-            const style = getComputedStyle(content);
-            const available =
-                content.clientHeight -
-                Number.parseFloat(style.paddingTop) -
-                Number.parseFloat(style.paddingBottom);
-            const required = Array.from(content.children)
-                .filter((child) => child !== subtitleElement && child.tagName !== 'A')
-                .reduce((height, child) => {
-                    const childStyle = getComputedStyle(child);
-                    return (
-                        height +
-                        child.getBoundingClientRect().height +
-                        Number.parseFloat(childStyle.marginTop) +
-                        Number.parseFloat(childStyle.marginBottom)
-                    );
-                }, 0);
-            const subtitleStyle = getComputedStyle(subtitleElement);
-            const subtitleHeight =
-                subtitleElement.scrollHeight +
-                Number.parseFloat(subtitleStyle.marginTop) +
-                Number.parseFloat(subtitleStyle.marginBottom);
-            setSubtitleFits(required + subtitleHeight <= available);
+            setSubtitleFits(measureSubtitleFits(content, subtitleElement));
         };
         const observer = new ResizeObserver(measure);
         observer.observe(content);
         for (const child of Array.from(content.children)) observer.observe(child);
         measure();
         return () => observer.disconnect();
-    }, [compactHorizontal, showSubtitle, subtitle]);
+    }, [
+        compactHorizontal,
+        layout,
+        publishedAt,
+        showDate,
+        showSubtitle,
+        subtitle,
+        title,
+        translatedCategories,
+        variant,
+    ]);
 
     const hasCategories = translatedCategories.length > 0;
     const isStaticImage = withStaticImage || preserveImageRatio;
