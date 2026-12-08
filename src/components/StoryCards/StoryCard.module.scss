@@ -268,7 +268,7 @@
     .content {
         display: flex;
         flex-direction: column;
-        justify-content: center;
+        justify-content: safe center;
         flex: 1;
         min-width: 0;
         // Keep the subtitle's fit budget independent of whether it is in flow.
