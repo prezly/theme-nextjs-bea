@@ -251,3 +251,106 @@
     position: relative;
     z-index: 2;
 }
+
+// Below-story recommendations keep their image geometry independent of text length.
+.compactHorizontal {
+    min-height: 182px;
+    height: 100%;
+    gap: 0;
+
+    .imageWrapper {
+        width: 240px;
+        height: 180px;
+        align-self: center;
+        aspect-ratio: 4 / 3;
+    }
+
+    .content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        justify-content: safe center;
+        flex: 1;
+        min-width: 0;
+        // Keep the subtitle's fit budget independent of whether it is in flow.
+        height: 180px;
+        box-sizing: border-box;
+        padding: $spacing-4;
+        overflow: hidden;
+    }
+
+    .placeholder {
+        box-sizing: border-box;
+        width: 100%;
+
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+    }
+
+    .meta {
+        flex-shrink: 0;
+        overflow: visible;
+        margin-bottom: 12px;
+    }
+
+    .title,
+    .title.expanded {
+        @include line-clamp(3);
+
+        & {
+            flex-shrink: 0;
+            font-size: 1.125rem;
+            line-height: 22px;
+            max-height: 66px;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .subtitle {
+        & {
+            display: block;
+            -webkit-line-clamp: unset;
+            flex-shrink: 0;
+            margin-top: $spacing-half;
+            font-size: 0.875rem;
+            line-height: 20px;
+            max-height: none;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .measuringSubtitle {
+        position: absolute;
+        left: $spacing-4;
+        right: $spacing-4;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    .date {
+        flex-shrink: 0;
+        margin-top: $spacing-half;
+        line-height: 20px;
+    }
+
+    @include mobile-only {
+        height: 100%;
+
+        &.boxed.horizontal .imageWrapper {
+            border-right: 0;
+            border-bottom: 1px solid var(--prezly-border-color);
+        }
+
+        .imageWrapper {
+            width: 100%;
+            height: auto;
+        }
+
+        .content {
+            flex: none;
+            height: 192px;
+        }
+    }
+}
