@@ -35,6 +35,7 @@ import {
     GALLERY_PREVIEW_HEADER,
     isGalleryPreviewPath,
 } from './src/utils/galleryPreview';
+import { extractLegacyLocaleStorySlug } from './src/utils/legacyLocaleStoryRedirect';
 
 function parseNewsroomLocalesFromHeaders(headers: Headers): Locale.Code[] | undefined {
     const header = headers.get('X-Newsroom-Locales');
@@ -213,21 +214,27 @@ async function handleRequest(request: NextRequest) {
     let confirmedNotFound = false;
     let storyRouteMatched = false;
     const eligible = isPublicNotFoundCandidate(effectiveRequest, process.env.PREZLY_MODE);
+
+    async function lookupPublicStory(slug: string) {
+        const result = await observePublicStoryLookup((fetch) => {
+            const { contentDelivery } = initPrezlyClient(request.headers, {
+                fetch,
+                // Use one stable scope for ALL public-slug middleware lookups,
+                // so eligible and bypassed requests share successful cache entries.
+                // Unobserved/coalesced null results cannot grant the policy.
+                requestScope: PUBLIC_NOT_FOUND_POLICY,
+            });
+            return contentDelivery.story({ slug });
+        });
+        confirmedNotFound = eligible && result.confirmedNotFound;
+        return result.story;
+    }
+
     const router = configureAppRouter({
         async resolveStoryLocale(slug) {
             storyRouteMatched = true;
-            const result = await observePublicStoryLookup((fetch) => {
-                const { contentDelivery } = initPrezlyClient(request.headers, {
-                    fetch,
-                    // Use one stable scope for ALL public-slug middleware lookups,
-                    // so eligible and bypassed requests share successful cache entries.
-                    // Unobserved/coalesced null results cannot grant the policy.
-                    requestScope: PUBLIC_NOT_FOUND_POLICY,
-                });
-                return contentDelivery.story({ slug });
-            });
-            confirmedNotFound = eligible && result.confirmedNotFound;
-            return result.story?.culture.code;
+            const story = await lookupPublicStory(slug);
+            return story?.culture.code;
         },
     });
 
@@ -238,13 +245,29 @@ async function handleRequest(request: NextRequest) {
         toLocaleSlug,
     });
     // An unmatched path (a rejected slug or a path no route accepts) is
-    // rewritten to the `_error404` sentinel. Mark that rewrite so the story
-    // page can answer 404 without a lookup; a story slug that is literally
-    // `_error404` matched the story route and is left unmarked.
-    const response =
-        !storyRouteMatched && isNotFoundRewrite(intlResponse)
-            ? markNotFoundRewrite(effectiveRequest, intlResponse)
-            : intlResponse;
+    // rewritten to the `_error404` sentinel. Before marking it as a 404,
+    // check whether it is a legacy locale-prefixed story URL (`/:locale/:slug`)
+    // from the Pages Router era; if the story exists, 301-redirect to `/:slug`.
+    // Otherwise mark the rewrite so the story page can answer 404 without a
+    // lookup (a story slug that is literally `_error404` matched the story
+    // route and is left unmarked).
+    let response: NextResponse;
+    if (!storyRouteMatched && isNotFoundRewrite(intlResponse)) {
+        const legacySlug =
+            request.method === 'GET' || request.method === 'HEAD'
+                ? extractLegacyLocaleStorySlug(strippedPathname, locales)
+                : undefined;
+        const legacyStory = legacySlug ? await lookupPublicStory(legacySlug) : undefined;
+        if (legacyStory) {
+            const redirectUrl = effectiveRequest.nextUrl.clone();
+            redirectUrl.pathname = `/${encodeURIComponent(legacyStory.slug)}`;
+            response = NextResponse.redirect(redirectUrl, 301);
+        } else {
+            response = markNotFoundRewrite(effectiveRequest, intlResponse);
+        }
+    } else {
+        response = intlResponse;
+    }
     response.headers.delete(PUBLIC_NOT_FOUND_HEADER);
     if (confirmedNotFound) {
         response.headers.set(PUBLIC_NOT_FOUND_HEADER, PUBLIC_NOT_FOUND_POLICY);
