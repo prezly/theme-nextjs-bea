@@ -3,6 +3,22 @@ import { type Locale, Routing } from '@prezly/theme-kit-nextjs';
 import { isPossibleStorySlug } from './isPossibleStorySlug';
 
 /**
+ * Single-segment root paths claimed by non-story routes in `configureAppRouter`
+ * or Next.js middleware matcher. A story whose canonical slug matches one of
+ * these (or a supported locale slug) cannot be served at `/:slug`.
+ */
+const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
+    'api',
+    'category',
+    'feed',
+    'media',
+    'privacy-policy',
+    's',
+    'search',
+    'tag',
+]);
+
+/**
  * Extracts the story slug from a legacy Pages Router locale-prefixed story URL
  * (`/:localeSlug/:slug`), or `undefined` when the path does not have that shape.
  *
@@ -28,4 +44,16 @@ export function extractLegacyLocaleStorySlug(
     }
 
     return decodeURIComponent(rawSlug);
+}
+
+/**
+ * Whether `/:slug` actually routes to the story page rather than a locale
+ * homepage or a fixed non-story route. Prevents issuing a permanent 301 to the
+ * wrong page if a story's canonical slug collides with a reserved segment.
+ */
+export function canRedirectToCanonicalStorySlug(slug: string, locales: Locale.Code[]): boolean {
+    if (!isPossibleStorySlug(slug)) return false;
+    if (RESERVED_ROOT_SEGMENTS.has(slug)) return false;
+    if (Routing.matchLocaleSlug(slug as Locale.AnySlug, locales)) return false;
+    return true;
 }

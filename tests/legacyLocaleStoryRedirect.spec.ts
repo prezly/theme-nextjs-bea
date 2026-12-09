@@ -232,4 +232,76 @@ test.describe('middleware legacy locale-prefixed story redirects', () => {
             },
         );
     });
+
+    test('applies THEME_LOCALE_SUBDIR and THEME_LOCALE_SLUG_FORMAT on legacy story redirects', async () => {
+        await withMockApi(
+            {
+                stories: {
+                    'subdir-story': { slug: 'subdir-story', cultureCode: 'fr_BE' },
+                    'nl-only-story': { slug: 'nl-only-story', cultureCode: 'nl_BE' },
+                },
+            },
+            async (apiBaseUrl) => {
+                // Global subdir without custom slug format -> `/news/<slug>`
+                const withSubdir = await middleware(
+                    makeRequest('/fr/subdir-story', apiBaseUrl, {
+                        themeEnv: { THEME_LOCALE_SUBDIR: '*:news' },
+                    }),
+                );
+                expect(withSubdir.status).toBe(301);
+                expect(withSubdir.headers.get('location')).toBe(
+                    'https://press.example.test/news/subdir-story',
+                );
+
+                // Per-locale subdir + base path -> `/presscentre/news/<slug>`
+                const withPerLocaleSubdir = await middleware(
+                    makeRequest('/presscentre/nl/nl-only-story', apiBaseUrl, {
+                        themeEnv: {
+                            THEME_BASE_PATH: '/presscentre',
+                            THEME_LOCALE_SUBDIR: 'nl_BE:news',
+                        },
+                    }),
+                );
+                expect(withPerLocaleSubdir.status).toBe(301);
+                expect(withPerLocaleSubdir.headers.get('location')).toBe(
+                    'https://press.example.test/presscentre/news/nl-only-story',
+                );
+
+                // When an explicit slug format is configured, stripBasePath already treats
+                // `/<locale>/<slug>` as a reverse-proxy story URL and rewrites it directly.
+                const withSubdirAndFormat = await middleware(
+                    makeRequest('/fr/subdir-story', apiBaseUrl, {
+                        themeEnv: {
+                            THEME_LOCALE_SUBDIR: '*:news',
+                            THEME_LOCALE_SLUG_FORMAT: 'code',
+                        },
+                    }),
+                );
+                expect(withSubdirAndFormat.headers.get('location')).toBeNull();
+                expect(withSubdirAndFormat.headers.get('x-middleware-rewrite')).toBe(
+                    'https://press.example.test/fr_BE/subdir-story',
+                );
+            },
+        );
+    });
+
+    test('keeps 404 rewrite if canonical slug collides with a locale or fixed route', async () => {
+        await withMockApi(
+            {
+                stories: {
+                    'collides-locale': { slug: 'en' },
+                    'collides-route': { slug: 'media' },
+                },
+            },
+            async (apiBaseUrl) => {
+                for (const path of ['/fr/collides-locale', '/fr/collides-route']) {
+                    const response = await middleware(makeRequest(path, apiBaseUrl));
+                    expect(response.headers.get('location'), path).toBeNull();
+                    expect(response.headers.get('x-middleware-rewrite'), path).toBe(
+                        'https://press.example.test/fr_BE/_error404',
+                    );
+                }
+            },
+        );
+    });
 });

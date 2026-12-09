@@ -35,7 +35,10 @@ import {
     GALLERY_PREVIEW_HEADER,
     isGalleryPreviewPath,
 } from './src/utils/galleryPreview';
-import { extractLegacyLocaleStorySlug } from './src/utils/legacyLocaleStoryRedirect';
+import {
+    canRedirectToCanonicalStorySlug,
+    extractLegacyLocaleStorySlug,
+} from './src/utils/legacyLocaleStoryRedirect';
 
 function parseNewsroomLocalesFromHeaders(headers: Headers): Locale.Code[] | undefined {
     const header = headers.get('X-Newsroom-Locales');
@@ -252,16 +255,22 @@ async function handleRequest(request: NextRequest) {
     // lookup (a story slug that is literally `_error404` matched the story
     // route and is left unmarked).
     let response: NextResponse;
+    let legacyRedirected = false;
     if (!storyRouteMatched && isNotFoundRewrite(intlResponse)) {
         const legacySlug =
             request.method === 'GET' || request.method === 'HEAD'
                 ? extractLegacyLocaleStorySlug(strippedPathname, locales)
                 : undefined;
         const legacyStory = legacySlug ? await lookupPublicStory(legacySlug) : undefined;
-        if (legacyStory) {
+        if (legacyStory && canRedirectToCanonicalStorySlug(legacyStory.slug, locales)) {
             const redirectUrl = effectiveRequest.nextUrl.clone();
-            redirectUrl.pathname = `/${encodeURIComponent(legacyStory.slug)}`;
+            redirectUrl.pathname = applyBasePath(
+                `/${encodeURIComponent(legacyStory.slug)}`,
+                basePathConfig,
+                legacyStory.culture.code,
+            );
             response = NextResponse.redirect(redirectUrl, 301);
+            legacyRedirected = true;
         } else {
             response = markNotFoundRewrite(effectiveRequest, intlResponse);
         }
@@ -272,7 +281,7 @@ async function handleRequest(request: NextRequest) {
     if (confirmedNotFound) {
         response.headers.set(PUBLIC_NOT_FOUND_HEADER, PUBLIC_NOT_FOUND_POLICY);
     }
-    if (isPrefixed) {
+    if (isPrefixed && !legacyRedirected) {
         const [requestSegment] = removeBasePath(originalPathname, basePathConfig.basePath)
             .split('/')
             .filter(Boolean);
