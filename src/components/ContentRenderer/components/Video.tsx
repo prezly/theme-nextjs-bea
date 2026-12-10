@@ -9,6 +9,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { ConsentCategory, useCookieConsent } from '@/modules/CookieConsent';
 import { analytics } from '@/utils';
 
+import { isPrezlyUrl } from '../lib';
+
 import { NoConsentFallback } from './NoConsentFallback';
 
 interface Props {
@@ -41,9 +43,4 @@ export function Video({ node }: Props) {
     }
 
     return <Elements.Video node={node} onPlay={handlePlay} />;
-}
-
-function isPrezlyUrl(url: string) {
-    const { hostname } = new URL(url);
-    return hostname.endsWith('.prezly.com');
 }
