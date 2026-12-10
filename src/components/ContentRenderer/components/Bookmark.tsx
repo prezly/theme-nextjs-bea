@@ -3,6 +3,8 @@
 import { Elements } from '@prezly/content-renderer-react-js';
 import type { BookmarkNode } from '@prezly/story-content-format';
 
+import { toAbsoluteUrl } from '../lib';
+
 interface Props {
     node: BookmarkNode;
 }
@@ -42,18 +44,6 @@ function canRenderBookmark(url: string | undefined): boolean {
     } catch {
         return false;
     }
-}
-
-function toAbsoluteUrl(url: string): string {
-    if (url.includes('://')) {
-        return url;
-    }
-
-    if (url.startsWith('//')) {
-        return `http:${url}`;
-    }
-
-    return `http://${url}`;
 }
 
 function UnlinkedBookmark({ node }: Props) {
