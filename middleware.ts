@@ -104,7 +104,23 @@ function resolveReverseProxyCulture(
     }
 }
 
+/**
+ * Next.js 15 copies every query parameter onto the `searchParams` promise it gives to pages,
+ * skipping only names such as `then`, `catch` and `finally`. A `constructor` parameter replaces
+ * the promise's `constructor` with a string, so `await props.searchParams` throws "The
+ * .constructor property is not an object" and the page fails with a 500 (Sentry issue
+ * THEMES-NEXTJS-AMT). Bots send it to any page. API route handlers skip the middleware and read
+ * a plain `URLSearchParams`, so they are not affected.
+ */
+function hasConstructorSearchParam(request: NextRequest) {
+    return request.nextUrl.searchParams.has('constructor');
+}
+
 export async function middleware(request: NextRequest) {
+    if (hasConstructorSearchParam(request)) {
+        return new NextResponse(null, { status: 400 });
+    }
+
     const basePathConfig = readBasePathConfig(request.headers);
     const originalPathname = request.nextUrl.pathname;
     const strippedPathname = stripBasePath(originalPathname, basePathConfig);
