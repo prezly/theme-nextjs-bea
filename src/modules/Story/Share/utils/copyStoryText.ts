@@ -6,11 +6,19 @@ const ELEMENTS_ATTRIBUTES_WHITELIST: Record<TagName, Attribute[]> = {
     A: ['href', 'target'],
 };
 
-export function copyStoryText(articleElementSelector = DEFAULT_ARTICLE_SELECTOR) {
+/**
+ * Copies the story as rich text with a plain-text alternative, or as plain text alone when the
+ * browser refuses that. Resolves to whether anything was copied and never rejects: browsers
+ * refuse clipboard access without the permission or when the page is not focused (Sentry issues
+ * THEMES-NEXTJS-7MT, THEMES-NEXTJS-8ZX, THEMES-NEXTJS-4J9).
+ */
+export async function copyStoryText(
+    articleElementSelector = DEFAULT_ARTICLE_SELECTOR,
+): Promise<boolean> {
     const element = document.querySelector<HTMLElement>(articleElementSelector);
 
     if (!element) {
-        return;
+        return false;
     }
 
     try {
@@ -30,12 +38,25 @@ export function copyStoryText(articleElementSelector = DEFAULT_ARTICLE_SELECTOR)
                 }),
         });
 
-        navigator.clipboard.write([clipboardItem]);
+        // Safari only allows a clipboard write that starts in the click handler itself, so nothing
+        // may be awaited before this call. That is why the plain text above is a promise.
+        await navigator.clipboard.write([clipboardItem]);
+        return true;
     } catch {
-        const text = element.innerText;
-        if (text) {
-            navigator.clipboard.writeText(text);
-        }
+        return writePlainText(element.innerText);
+    }
+}
+
+async function writePlainText(text: string): Promise<boolean> {
+    if (!text) {
+        return false;
+    }
+
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        return false;
     }
 }
 

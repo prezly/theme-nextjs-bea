@@ -7,7 +7,9 @@ import { IconCheck } from '@/icons';
 import styles from './ButtonWithSuccessTooltip.module.scss';
 
 interface Props extends ButtonProps {
-    onClick: () => void;
+    /** Return or resolve to `false`, or throw, when the action failed: the tooltip stays hidden. */
+    // biome-ignore lint/suspicious/noConfusingVoidType: an action that returns nothing (`async () => {}`) counts as a success.
+    onClick: () => void | boolean | Promise<void | boolean>;
     successMessage: string;
 }
 
@@ -22,7 +24,14 @@ export function ButtonWithSuccessTooltip({
     const [isTooltipShown, setIsTooltipShown] = useState(false);
 
     async function handleClick() {
-        await onClick();
+        try {
+            if ((await onClick()) === false) {
+                return;
+            }
+        } catch {
+            return;
+        }
+
         setIsTooltipShown(true);
         setTimeout(setIsTooltipShown, TOOLTIP_HIDE_DELAY, false);
     }

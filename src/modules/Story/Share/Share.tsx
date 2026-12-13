@@ -88,14 +88,20 @@ export function Share({
         return null;
     }
 
-    function handleCopyLink() {
+    async function handleCopyLink() {
         analytics.track(ACTIONS.COPY_STORY_LINK, { id: uuid });
-        window.navigator.clipboard.writeText(url!);
+        try {
+            await window.navigator.clipboard.writeText(url!);
+            return true;
+        } catch {
+            // The browser refused clipboard access.
+            return false;
+        }
     }
 
     function handleCopyText() {
         analytics.track(ACTIONS.COPY_STORY_TEXT, { id: uuid });
-        copyStoryText();
+        return copyStoryText();
     }
 
     async function handlePdfDownload() {
