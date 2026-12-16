@@ -25,8 +25,8 @@ importers:
         specifier: ^1.57.0
         version: 1.61.1
       '@prezly/analytics-nextjs':
-        specifier: 4.3.0
-        version: 4.3.0(react@19.2.8)
+        specifier: 4.3.2
+        version: 4.3.2(react@19.2.8)
       '@prezly/content-renderer-react-js':
         specifier: 0.45.6
         version: 0.45.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -1414,8 +1414,8 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@prezly/analytics-nextjs@4.3.0':
-    resolution: {integrity: sha512-lUg0IGwdt4lTRpTBuy2aWKSDRUFRIhBqfn5RL98UsQUjcJoa5uvpzB3DPPo5ulSyyJ4QcMelHgfg4oZup9+q7A==}
+  '@prezly/analytics-nextjs@4.3.2':
+    resolution: {integrity: sha512-CF//sLvOkW60W1Faqb74SoEyKU0WoZAD2qxf6eU97YLwHjT2sGN7tYBXDaOQi1sT+6qmlhLg0SuprkMSRaiNcQ==}
     peerDependencies:
       react: ^17.x || ^18.x || ^19.x
 
@@ -1826,6 +1826,7 @@ packages:
   '@sentry/cli@2.58.6':
     resolution: {integrity: sha512-baBcNPLLfUi9WuL+Tpri9BFaAdvugZIKelC5X0tt0Zdy+K0K+PCVSrnNmwMWU/HyaF/SEv6b6UHnXIdqanBlcg==}
     engines: {node: '>= 10'}
+    deprecated: Use the sentry package instead.
     hasBin: true
 
   '@sentry/conventions@0.16.0':
@@ -2795,6 +2796,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   global-directory@4.0.1:
     resolution: {integrity: sha512-wHTUcDUoZ1H5/0iVqEudYW4/kAlN5cZ3j/bXn0Dpbizl9iaUVeWSHqiOjsgk6OW2bkLclbBjzewBz6weQ1zA2Q==}
@@ -5653,7 +5655,7 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@prezly/analytics-nextjs@4.3.0(react@19.2.8)':
+  '@prezly/analytics-nextjs@4.3.2(react@19.2.8)':
     dependencies:
       '@segment/analytics-next': 1.84.1
       plausible-tracker: 0.3.9
