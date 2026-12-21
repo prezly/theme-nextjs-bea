@@ -15,21 +15,23 @@ interface Props {
 }
 
 const injectedScriptKeys = new Set<string>();
+const loadedSrcKeys = new Set<string>();
 
-function injectElementOnce(key: string, target: HTMLElement, build: () => HTMLElement) {
+function injectElementOnce(key: string, target: HTMLElement, build: () => HTMLElement): boolean {
     if (injectedScriptKeys.has(key)) {
-        return;
+        return false;
     }
 
     if (document.querySelector(`[data-prezly-site-script="${CSS.escape(key)}"]`)) {
         injectedScriptKeys.add(key);
-        return;
+        return false;
     }
 
     const element = build();
     element.setAttribute('data-prezly-site-script', key);
     target.appendChild(element);
     injectedScriptKeys.add(key);
+    return true;
 }
 
 function injectSiteScript(script: SiteScript) {
@@ -55,10 +57,25 @@ function injectSiteScript(script: SiteScript) {
         });
     }
 
+    const injectInline = () => {
+        if (!script.inline) {
+            return;
+        }
+        const code = script.inline;
+        injectElementOnce(`${baseKey}:inline`, target, () => {
+            const el = document.createElement('script');
+            el.text = code;
+            return el;
+        });
+    };
+
     if (script.src) {
         const src = script.src;
-        injectElementOnce(`${baseKey}:src`, target, () => {
+        const srcKey = `${baseKey}:src`;
+        const inserted = injectElementOnce(srcKey, target, () => {
             const el = document.createElement('script');
+            // Preserve `load_order` execution across external scripts unless `async` is explicit.
+            el.async = script.attributes?.async === true;
             el.src = src;
             for (const [name, value] of Object.entries(script.attributes ?? {})) {
                 const lower = name.toLowerCase();
@@ -71,18 +88,24 @@ function injectSiteScript(script: SiteScript) {
                     el.setAttribute(name, value);
                 }
             }
+            el.addEventListener(
+                'load',
+                () => {
+                    loadedSrcKeys.add(srcKey);
+                    injectInline();
+                },
+                { once: true },
+            );
             return el;
         });
+
+        if (!inserted && loadedSrcKeys.has(srcKey)) {
+            injectInline();
+        }
+        return;
     }
 
-    if (script.inline) {
-        const code = script.inline;
-        injectElementOnce(`${baseKey}:inline`, target, () => {
-            const el = document.createElement('script');
-            el.text = code;
-            return el;
-        });
-    }
+    injectInline();
 }
 
 /**

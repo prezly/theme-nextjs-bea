@@ -10,11 +10,13 @@ import { OneTrustManager } from '../CookieConsent/components/OneTrustCookie/OneT
 import { ConsentCategory } from '../CookieConsent/types';
 
 import type { SiteScript } from './types';
+import { isTarteaucitronAnalyticsGranted } from './utils';
 
 declare global {
     interface Window {
         tarteaucitron?: {
             state?: Record<string, boolean | 'wait'>;
+            services?: Record<string, { type?: string } | undefined>;
             userInterface?: {
                 openPanel?: () => void;
             };
@@ -37,6 +39,7 @@ export function SiteScriptCookieManager({ script }: Props) {
     const config = script.cookie_consent;
     const bridge = config?.bridge ?? 'none';
     const preferencesHref = config?.preferences_href ?? null;
+    const analyticsCategory = config?.analytics_category ?? null;
 
     useEffect(() => {
         if (preferencesHref) {
@@ -45,10 +48,15 @@ export function SiteScriptCookieManager({ script }: Props) {
 
         if (bridge === 'tarteaucitron') {
             const syncTarteaucitronConsent = () => {
-                const state = window.tarteaucitron?.state;
                 const categories: ConsentCategory[] = [ConsentCategory.NECESSARY];
 
-                if (state && Object.values(state).some((val) => val === true)) {
+                if (
+                    isTarteaucitronAnalyticsGranted(
+                        window.tarteaucitron?.state,
+                        window.tarteaucitron?.services,
+                        analyticsCategory,
+                    )
+                ) {
                     categories.push(
                         ConsentCategory.FIRST_PARTY_ANALYTICS,
                         ConsentCategory.THIRD_PARTY_COOKIES,
@@ -96,17 +104,21 @@ export function SiteScriptCookieManager({ script }: Props) {
         }
 
         if (bridge === 'onetrust') {
-            const previousOptanonWrapper =
-                (window as Window & { OptanonWrapper?: () => void }).OptanonWrapper ??
-                (() => undefined);
-            (window as Window & { OptanonWrapper?: () => void }).OptanonWrapper = () => {
-                previousOptanonWrapper();
+            const windowWithOptanon = window as Window & { OptanonWrapper?: () => void };
+            const previousOptanonWrapper = windowWithOptanon.OptanonWrapper;
+            const wrappedOptanon = () => {
+                previousOptanonWrapper?.();
                 document.body.dispatchEvent(new Event(ONETRUST_INTEGRATION_EVENT));
             };
+            windowWithOptanon.OptanonWrapper = wrappedOptanon;
             if (window.OneTrust) {
                 document.body.dispatchEvent(new Event(ONETRUST_INTEGRATION_EVENT));
             }
-            return undefined;
+            return () => {
+                if (windowWithOptanon.OptanonWrapper === wrappedOptanon) {
+                    windowWithOptanon.OptanonWrapper = previousOptanonWrapper;
+                }
+            };
         }
 
         if (preferencesHref) {
@@ -121,6 +133,7 @@ export function SiteScriptCookieManager({ script }: Props) {
 
         return undefined;
     }, [
+        analyticsCategory,
         bridge,
         isPreview,
         preferencesHref,

@@ -9,6 +9,7 @@ import {
     getHeadAlwaysScripts,
     getNewsroomSiteScripts,
     isAnalyticsConsentGranted,
+    isTarteaucitronAnalyticsGranted,
     toReactScriptAttributes,
 } from '../src/modules/SiteScripts/utils';
 
@@ -103,5 +104,86 @@ test.describe('SiteScripts utils', () => {
             async: true,
             'data-domain-script': '2b3010b2-525b-4fbd-aef5-ca40197a83e2',
         });
+    });
+
+    test('only suppresses the default banner for explicitly configured always-on bridged CMPs', () => {
+        const nullConfig = makeScript({
+            id: 10,
+            slug: 'cmp-null',
+            category: 'cookie_consent',
+            consent_mode: 'always',
+            cookie_consent: null,
+        });
+        const nonSuppressing = makeScript({
+            id: 11,
+            slug: 'cmp-no-suppress',
+            category: 'cookie_consent',
+            consent_mode: 'always',
+            cookie_consent: {
+                suppresses_default_banner: false,
+                bridge: 'tarteaucitron',
+                preferences_href: '#tac',
+                analytics_category: null,
+            },
+        });
+        const analyticsGated = makeScript({
+            id: 12,
+            slug: 'cmp-gated',
+            category: 'cookie_consent',
+            consent_mode: 'analytics',
+            cookie_consent: {
+                suppresses_default_banner: true,
+                bridge: 'tarteaucitron',
+                preferences_href: '#tac',
+                analytics_category: null,
+            },
+        });
+        const preferencesOnly = makeScript({
+            id: 13,
+            slug: 'cmp-no-bridge',
+            category: 'cookie_consent',
+            consent_mode: 'always',
+            cookie_consent: {
+                suppresses_default_banner: true,
+                bridge: 'none',
+                preferences_href: '#cookies',
+                analytics_category: null,
+            },
+        });
+
+        expect(
+            getActiveCookieConsentScript([
+                nullConfig,
+                nonSuppressing,
+                analyticsGated,
+                preferencesOnly,
+            ]),
+        ).toBeNull();
+    });
+
+    test('maps Tarteaucitron consent strictly to analytics services or configured keys', () => {
+        const services = {
+            youtube: { type: 'video' },
+            gtag: { type: 'analytic' },
+            piwikpro: { type: 'analytic' },
+        };
+
+        // Accepting only an unrelated service must not grant analytics consent
+        expect(
+            isTarteaucitronAnalyticsGranted({ youtube: true, gtag: false }, services, null),
+        ).toBe(false);
+
+        // Accepting an analytics-typed service grants analytics consent
+        expect(isTarteaucitronAnalyticsGranted({ youtube: false, gtag: true }, services, null)).toBe(
+            true,
+        );
+
+        // Explicit analytics_category overrides default matching
+        expect(
+            isTarteaucitronAnalyticsGranted({ youtube: true, gtag: true }, services, 'piwikpro'),
+        ).toBe(false);
+        expect(
+            isTarteaucitronAnalyticsGranted({ piwikpro: true, gtag: false }, services, 'piwikpro'),
+        ).toBe(true);
     });
 });

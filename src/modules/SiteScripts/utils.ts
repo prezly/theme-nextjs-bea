@@ -28,8 +28,45 @@ export function getActiveCookieConsentScript(scripts: SiteScript[]): SiteScript 
         scripts.find(
             (script) =>
                 script.category === 'cookie_consent' &&
-                script.cookie_consent?.suppresses_default_banner !== false,
+                script.consent_mode === 'always' &&
+                script.cookie_consent !== null &&
+                script.cookie_consent.suppresses_default_banner === true &&
+                script.cookie_consent.bridge !== 'none',
         ) ?? null
+    );
+}
+
+/**
+ * Determine whether Tarteaucitron state grants analytics consent.
+ * Never treats unrelated accepted services (e.g. video embeds) as blanket analytics consent.
+ */
+export function isTarteaucitronAnalyticsGranted(
+    state: Record<string, boolean | 'wait'> | undefined,
+    services: Record<string, { type?: string } | undefined> | undefined,
+    analyticsCategory: string | null | undefined,
+): boolean {
+    if (!state) {
+        return false;
+    }
+
+    const configuredKeys = (analyticsCategory ?? '')
+        .split(',')
+        .map((key) => key.trim())
+        .filter(Boolean);
+
+    if (configuredKeys.length > 0) {
+        return configuredKeys.some(
+            (key) =>
+                state[key] === true ||
+                Object.entries(state).some(
+                    ([serviceKey, granted]) =>
+                        granted === true && services?.[serviceKey]?.type === key,
+                ),
+        );
+    }
+
+    return Object.entries(state).some(
+        ([serviceKey, granted]) => granted === true && services?.[serviceKey]?.type === 'analytic',
     );
 }
 

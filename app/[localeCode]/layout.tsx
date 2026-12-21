@@ -109,12 +109,14 @@ export default async function MainLayout(props: Props) {
 
     const { code: localeCode, isoCode, direction } = Locale.from(params.localeCode);
     const { isTrackingEnabled } = analytics();
+    const isGalleryPreview = (await headers()).get(GALLERY_PREVIEW_HEADER) === '1';
+    const canRenderSiteScripts = isTrackingEnabled && !isGalleryPreview;
     const [newsroom, companyInformation, newsroomUrl] = await Promise.all([
         app().newsroom(),
         app().companyInformation(localeCode),
         generateNewsroomUrl(localeCode),
     ]);
-    const siteScripts = isTrackingEnabled ? getNewsroomSiteScripts(newsroom) : [];
+    const siteScripts = canRenderSiteScripts ? getNewsroomSiteScripts(newsroom) : [];
 
     return (
         <PreviewSettingsProvider>
@@ -130,11 +132,11 @@ export default async function MainLayout(props: Props) {
                             newsroomUrl,
                         })}
                     />
-                    {isTrackingEnabled && <SiteHeadScripts scripts={siteScripts} />}
+                    {canRenderSiteScripts && <SiteHeadScripts scripts={siteScripts} />}
                 </head>
                 <body>
                     <AppContext localeCode={localeCode}>
-                        {isTrackingEnabled && <SiteScripts scripts={siteScripts} />}
+                        {canRenderSiteScripts && <SiteScripts scripts={siteScripts} />}
                         {isTrackingEnabled && (
                             <Analytics
                                 meta={{
