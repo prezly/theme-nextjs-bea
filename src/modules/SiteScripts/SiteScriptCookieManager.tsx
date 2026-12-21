@@ -29,8 +29,8 @@ interface Props {
 }
 
 /**
- * Bridges external Cookie Consent Manager templates (`tarteaucitron`, `onetrust`, or generic hash
- * preferences link) with Prezly's `CookieConsentContext` and footer `CookieConsentLink`.
+ * Bridges external Cookie Consent Manager templates (`tarteaucitron` or `onetrust`) with Prezly's
+ * `CookieConsentContext` and footer `CookieConsentLink`.
  */
 export function SiteScriptCookieManager({ script }: Props) {
     const { registerPreferencesHref, registerUpdatePreferencesCallback, setConsent } =
@@ -119,16 +119,6 @@ export function SiteScriptCookieManager({ script }: Props) {
                     windowWithOptanon.OptanonWrapper = previousOptanonWrapper;
                 }
             };
-        }
-
-        if (preferencesHref) {
-            registerUpdatePreferencesCallback(() => {
-                if (preferencesHref.startsWith('#')) {
-                    window.location.hash = preferencesHref;
-                } else {
-                    window.open(preferencesHref, '_blank', 'noopener,noreferrer');
-                }
-            });
         }
 
         return undefined;

@@ -15,7 +15,7 @@ interface Props {
 }
 
 const injectedScriptKeys = new Set<string>();
-const loadedSrcKeys = new Set<string>();
+const srcLoadPromises = new Map<string, Promise<void>>();
 
 function injectElementOnce(key: string, target: HTMLElement, build: () => HTMLElement): boolean {
     if (injectedScriptKeys.has(key)) {
@@ -34,7 +34,7 @@ function injectElementOnce(key: string, target: HTMLElement, build: () => HTMLEl
     return true;
 }
 
-function injectSiteScript(script: SiteScript) {
+async function injectSiteScript(script: SiteScript): Promise<void> {
     const target = script.placement === 'head' ? document.head : document.body;
     const baseKey = `${script.id}:${script.slug}`;
 
@@ -57,55 +57,56 @@ function injectSiteScript(script: SiteScript) {
         });
     }
 
-    const injectInline = () => {
-        if (!script.inline) {
-            return;
+    if (script.src) {
+        const src = script.src;
+        const srcKey = `${baseKey}:src`;
+        let loadPromise = srcLoadPromises.get(srcKey);
+
+        if (!loadPromise) {
+            let resolveLoad: () => void = () => undefined;
+            loadPromise = new Promise<void>((resolve) => {
+                resolveLoad = resolve;
+            });
+
+            const inserted = injectElementOnce(srcKey, target, () => {
+                const el = document.createElement('script');
+                // Preserve `load_order` execution across external scripts unless `async` is explicit.
+                el.async = script.attributes?.async === true;
+                el.src = src;
+                for (const [name, value] of Object.entries(script.attributes ?? {})) {
+                    const lower = name.toLowerCase();
+                    if (lower.startsWith('on') || lower === 'src' || lower === 'srcdoc') {
+                        continue;
+                    }
+                    if (value === true) {
+                        el.setAttribute(name, '');
+                    } else if (typeof value === 'string') {
+                        el.setAttribute(name, value);
+                    }
+                }
+                el.addEventListener('load', () => resolveLoad(), { once: true });
+                el.addEventListener('error', () => resolveLoad(), { once: true });
+                return el;
+            });
+
+            if (!inserted) {
+                resolveLoad();
+            }
+
+            srcLoadPromises.set(srcKey, loadPromise);
         }
+
+        await loadPromise;
+    }
+
+    if (script.inline) {
         const code = script.inline;
         injectElementOnce(`${baseKey}:inline`, target, () => {
             const el = document.createElement('script');
             el.text = code;
             return el;
         });
-    };
-
-    if (script.src) {
-        const src = script.src;
-        const srcKey = `${baseKey}:src`;
-        const inserted = injectElementOnce(srcKey, target, () => {
-            const el = document.createElement('script');
-            // Preserve `load_order` execution across external scripts unless `async` is explicit.
-            el.async = script.attributes?.async === true;
-            el.src = src;
-            for (const [name, value] of Object.entries(script.attributes ?? {})) {
-                const lower = name.toLowerCase();
-                if (lower.startsWith('on') || lower === 'src' || lower === 'srcdoc') {
-                    continue;
-                }
-                if (value === true) {
-                    el.setAttribute(name, '');
-                } else if (typeof value === 'string') {
-                    el.setAttribute(name, value);
-                }
-            }
-            el.addEventListener(
-                'load',
-                () => {
-                    loadedSrcKeys.add(srcKey);
-                    injectInline();
-                },
-                { once: true },
-            );
-            return el;
-        });
-
-        if (!inserted && loadedSrcKeys.has(srcKey)) {
-            injectInline();
-        }
-        return;
     }
-
-    injectInline();
 }
 
 /**
@@ -127,10 +128,13 @@ export function SiteScripts({ scripts }: Props) {
             return;
         }
 
-        for (const script of managedScripts) {
-            if (script.consent_mode === 'always' || canLoadAnalytics) {
-                injectSiteScript(script);
-            }
+        const eligibleScripts = managedScripts.filter(
+            (script) => script.consent_mode === 'always' || canLoadAnalytics,
+        );
+
+        let chain = Promise.resolve();
+        for (const script of eligibleScripts) {
+            chain = chain.then(() => injectSiteScript(script));
         }
     }, [managedScripts, canLoadAnalytics, pathname]);
 
