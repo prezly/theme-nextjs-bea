@@ -36,6 +36,7 @@ import { IntlProvider } from '@/modules/Intl';
 import { Notifications } from '@/modules/Notifications';
 import { PreviewBar } from '@/modules/PreviewBar';
 import { RoutingProvider } from '@/modules/Routing';
+import { getNewsroomSiteScripts, SiteHeadScripts, SiteScripts } from '@/modules/SiteScripts';
 import { SubscribeForm } from '@/modules/SubscribeForm';
 
 import { GALLERY_PREVIEW_HEADER } from '@/utils';
@@ -113,6 +114,7 @@ export default async function MainLayout(props: Props) {
         app().companyInformation(localeCode),
         generateNewsroomUrl(localeCode),
     ]);
+    const siteScripts = isTrackingEnabled ? getNewsroomSiteScripts(newsroom) : [];
 
     return (
         <PreviewSettingsProvider>
@@ -128,9 +130,11 @@ export default async function MainLayout(props: Props) {
                             newsroomUrl,
                         })}
                     />
+                    {isTrackingEnabled && <SiteHeadScripts scripts={siteScripts} />}
                 </head>
                 <body>
                     <AppContext localeCode={localeCode}>
+                        {isTrackingEnabled && <SiteScripts scripts={siteScripts} />}
                         {isTrackingEnabled && (
                             <Analytics
                                 meta={{
