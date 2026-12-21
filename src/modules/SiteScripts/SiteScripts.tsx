@@ -14,8 +14,43 @@ interface Props {
     scripts: SiteScript[];
 }
 
+type SrcLoadOutcome = 'loaded' | 'failed' | 'skipped';
+
+const SRC_LOAD_TIMEOUT_MS = 10_000;
+const EXECUTABLE_SCRIPT_TYPES = new Set([
+    '',
+    'module',
+    'text/javascript',
+    'application/javascript',
+    'text/ecmascript',
+    'application/ecmascript',
+]);
+
 const injectedScriptKeys = new Set<string>();
-const srcLoadPromises = new Map<string, Promise<void>>();
+const srcLoadPromises = new Map<string, Promise<SrcLoadOutcome>>();
+
+function willBrowserExecuteScript(
+    attributes: Record<string, string | boolean> | undefined,
+): boolean {
+    if (!attributes) {
+        return true;
+    }
+
+    for (const [name, value] of Object.entries(attributes)) {
+        const lower = name.toLowerCase();
+        if (lower === 'nomodule' && value !== false) {
+            return false;
+        }
+        if (lower === 'type' && typeof value === 'string') {
+            const normalized = value.split(';')[0]?.trim().toLowerCase() ?? '';
+            if (!EXECUTABLE_SCRIPT_TYPES.has(normalized)) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
 
 function injectElementOnce(key: string, target: HTMLElement, build: () => HTMLElement): boolean {
     if (injectedScriptKeys.has(key)) {
@@ -34,7 +69,11 @@ function injectElementOnce(key: string, target: HTMLElement, build: () => HTMLEl
     return true;
 }
 
-async function injectSiteScript(script: SiteScript): Promise<void> {
+async function injectSiteScript(script: SiteScript, isCancelled: () => boolean): Promise<void> {
+    if (isCancelled()) {
+        return;
+    }
+
     const target = script.placement === 'head' ? document.head : document.body;
     const baseKey = `${script.id}:${script.slug}`;
 
@@ -57,16 +96,32 @@ async function injectSiteScript(script: SiteScript): Promise<void> {
         });
     }
 
+    let srcOutcome: SrcLoadOutcome = 'loaded';
+
     if (script.src) {
         const src = script.src;
         const srcKey = `${baseKey}:src`;
         let loadPromise = srcLoadPromises.get(srcKey);
 
         if (!loadPromise) {
-            let resolveLoad: () => void = () => undefined;
-            loadPromise = new Promise<void>((resolve) => {
-                resolveLoad = resolve;
+            const willExecute = willBrowserExecuteScript(script.attributes);
+            let settle: (outcome: SrcLoadOutcome) => void = () => undefined;
+            loadPromise = new Promise<SrcLoadOutcome>((resolve) => {
+                settle = resolve;
             });
+
+            let settled = false;
+            let timerId: number | undefined;
+            const finish = (outcome: SrcLoadOutcome) => {
+                if (settled) {
+                    return;
+                }
+                settled = true;
+                if (timerId !== undefined) {
+                    window.clearTimeout(timerId);
+                }
+                settle(outcome);
+            };
 
             const inserted = injectElementOnce(srcKey, target, () => {
                 const el = document.createElement('script');
@@ -84,19 +139,28 @@ async function injectSiteScript(script: SiteScript): Promise<void> {
                         el.setAttribute(name, value);
                     }
                 }
-                el.addEventListener('load', () => resolveLoad(), { once: true });
-                el.addEventListener('error', () => resolveLoad(), { once: true });
+                if (willExecute) {
+                    el.addEventListener('load', () => finish('loaded'), { once: true });
+                    el.addEventListener('error', () => finish('failed'), { once: true });
+                    timerId = window.setTimeout(() => finish('failed'), SRC_LOAD_TIMEOUT_MS);
+                }
                 return el;
             });
 
             if (!inserted) {
-                resolveLoad();
+                finish('loaded');
+            } else if (!willExecute) {
+                finish('skipped');
             }
 
             srcLoadPromises.set(srcKey, loadPromise);
         }
 
-        await loadPromise;
+        srcOutcome = await loadPromise;
+    }
+
+    if (isCancelled() || srcOutcome !== 'loaded') {
+        return;
     }
 
     if (script.inline) {
@@ -122,11 +186,14 @@ export function SiteScripts({ scripts }: Props) {
 
     useEffect(() => {
         if (managedScripts.length === 0) {
-            return;
+            return undefined;
         }
         if (isPreviewActive() || isGalleryPreviewPath(pathname)) {
-            return;
+            return undefined;
         }
+
+        let cancelled = false;
+        const isCancelled = () => cancelled || isPreviewActive() || isGalleryPreviewPath(pathname);
 
         const eligibleScripts = managedScripts.filter(
             (script) => script.consent_mode === 'always' || canLoadAnalytics,
@@ -134,8 +201,12 @@ export function SiteScripts({ scripts }: Props) {
 
         let chain = Promise.resolve();
         for (const script of eligibleScripts) {
-            chain = chain.then(() => injectSiteScript(script));
+            chain = chain.then(() => injectSiteScript(script, isCancelled));
         }
+
+        return () => {
+            cancelled = true;
+        };
     }, [managedScripts, canLoadAnalytics, pathname]);
 
     return null;
