@@ -14,42 +14,58 @@ interface Props {
     scripts: SiteScript[];
 }
 
-type SrcLoadOutcome = 'loaded' | 'failed' | 'skipped';
+type SrcLoadOutcome = 'loaded' | 'failed';
 
-const SRC_LOAD_TIMEOUT_MS = 10_000;
-const EXECUTABLE_SCRIPT_TYPES = new Set([
-    '',
-    'module',
-    'text/javascript',
-    'application/javascript',
-    'text/ecmascript',
-    'application/ecmascript',
-]);
+const SRC_LOAD_WAIT_TIMEOUT_MS = 10_000;
 
 const injectedScriptKeys = new Set<string>();
 const srcLoadPromises = new Map<string, Promise<SrcLoadOutcome>>();
 
-function willBrowserExecuteScript(
-    attributes: Record<string, string | boolean> | undefined,
-): boolean {
+function shouldSkipQueueWait(attributes: Record<string, string | boolean> | undefined): boolean {
     if (!attributes) {
-        return true;
+        return false;
     }
+
+    let hasNoModule = false;
+    let isModule = false;
 
     for (const [name, value] of Object.entries(attributes)) {
         const lower = name.toLowerCase();
         if (lower === 'nomodule' && value !== false) {
-            return false;
+            hasNoModule = true;
         }
         if (lower === 'type' && typeof value === 'string') {
-            const normalized = value.split(';')[0]?.trim().toLowerCase() ?? '';
-            if (!EXECUTABLE_SCRIPT_TYPES.has(normalized)) {
-                return false;
+            if (value.split(';')[0]?.trim().toLowerCase() === 'module') {
+                isModule = true;
             }
         }
     }
 
-    return true;
+    // Modern browsers skip classic `nomodule` scripts without firing `load` or `error`,
+    // whereas `type="module"` scripts still execute even if `nomodule` is present.
+    return hasNoModule && !isModule;
+}
+
+function waitForQueueBudget(
+    loadPromise: Promise<SrcLoadOutcome>,
+): Promise<SrcLoadOutcome | 'timed_out'> {
+    return new Promise((resolve) => {
+        let settled = false;
+        const timerId = window.setTimeout(() => {
+            if (!settled) {
+                settled = true;
+                resolve('timed_out');
+            }
+        }, SRC_LOAD_WAIT_TIMEOUT_MS);
+
+        void loadPromise.then((outcome) => {
+            if (!settled) {
+                settled = true;
+                window.clearTimeout(timerId);
+                resolve(outcome);
+            }
+        });
+    });
 }
 
 function injectElementOnce(key: string, target: HTMLElement, build: () => HTMLElement): boolean {
@@ -96,7 +112,17 @@ async function injectSiteScript(script: SiteScript, isCancelled: () => boolean):
         });
     }
 
-    let srcOutcome: SrcLoadOutcome = 'loaded';
+    const injectInline = () => {
+        if (!script.inline || isCancelled()) {
+            return;
+        }
+        const code = script.inline;
+        injectElementOnce(`${baseKey}:inline`, target, () => {
+            const el = document.createElement('script');
+            el.text = code;
+            return el;
+        });
+    };
 
     if (script.src) {
         const src = script.src;
@@ -104,24 +130,10 @@ async function injectSiteScript(script: SiteScript, isCancelled: () => boolean):
         let loadPromise = srcLoadPromises.get(srcKey);
 
         if (!loadPromise) {
-            const willExecute = willBrowserExecuteScript(script.attributes);
-            let settle: (outcome: SrcLoadOutcome) => void = () => undefined;
+            let resolveLoad: (outcome: SrcLoadOutcome) => void = () => undefined;
             loadPromise = new Promise<SrcLoadOutcome>((resolve) => {
-                settle = resolve;
+                resolveLoad = resolve;
             });
-
-            let settled = false;
-            let timerId: number | undefined;
-            const finish = (outcome: SrcLoadOutcome) => {
-                if (settled) {
-                    return;
-                }
-                settled = true;
-                if (timerId !== undefined) {
-                    window.clearTimeout(timerId);
-                }
-                settle(outcome);
-            };
 
             const inserted = injectElementOnce(srcKey, target, () => {
                 const el = document.createElement('script');
@@ -139,38 +151,45 @@ async function injectSiteScript(script: SiteScript, isCancelled: () => boolean):
                         el.setAttribute(name, value);
                     }
                 }
-                if (willExecute) {
-                    el.addEventListener('load', () => finish('loaded'), { once: true });
-                    el.addEventListener('error', () => finish('failed'), { once: true });
-                    timerId = window.setTimeout(() => finish('failed'), SRC_LOAD_TIMEOUT_MS);
-                }
+                el.addEventListener('load', () => resolveLoad('loaded'), { once: true });
+                el.addEventListener('error', () => resolveLoad('failed'), { once: true });
                 return el;
             });
 
             if (!inserted) {
-                finish('loaded');
-            } else if (!willExecute) {
-                finish('skipped');
+                resolveLoad('loaded');
             }
 
             srcLoadPromises.set(srcKey, loadPromise);
         }
 
-        srcOutcome = await loadPromise;
-    }
+        if (shouldSkipQueueWait(script.attributes)) {
+            // Advance the queue immediately for classic `nomodule` scripts while still running
+            // the trailing inline initializer if the browser does execute and fire `load`.
+            void loadPromise.then((outcome) => {
+                if (outcome === 'loaded') {
+                    injectInline();
+                }
+            });
+            return;
+        }
 
-    if (isCancelled() || srcOutcome !== 'loaded') {
+        const waitResult = await waitForQueueBudget(loadPromise);
+        if (waitResult === 'loaded') {
+            injectInline();
+        } else if (waitResult === 'timed_out') {
+            // Do not stall later templates past the queue budget, but still initialize if the
+            // slow script finishes loading later while still eligible.
+            void loadPromise.then((outcome) => {
+                if (outcome === 'loaded') {
+                    injectInline();
+                }
+            });
+        }
         return;
     }
 
-    if (script.inline) {
-        const code = script.inline;
-        injectElementOnce(`${baseKey}:inline`, target, () => {
-            const el = document.createElement('script');
-            el.text = code;
-            return el;
-        });
-    }
+    injectInline();
 }
 
 /**
