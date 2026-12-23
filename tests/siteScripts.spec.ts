@@ -2,6 +2,10 @@ import { Newsroom } from '@prezly/sdk';
 import { expect, test } from '@playwright/test';
 
 import { ConsentCategory } from '../src/modules/CookieConsent/types';
+import {
+    bindSiteScriptCookieBridge,
+    isSiteScriptCookieManagerPreview,
+} from '../src/modules/SiteScripts/SiteScriptCookieManager';
 import type { NewsroomWithSiteScripts, SiteScript } from '../src/modules/SiteScripts/types';
 import {
     getActiveCookieConsentScript,
@@ -12,6 +16,7 @@ import {
     isTarteaucitronAnalyticsGranted,
     toReactScriptAttributes,
 } from '../src/modules/SiteScripts/utils';
+import { isHideCookieActive } from '../src/utils/previewUtils';
 
 function makeScript(overrides: Partial<SiteScript>): SiteScript {
     return {
@@ -185,5 +190,89 @@ test.describe('SiteScripts utils', () => {
         expect(
             isTarteaucitronAnalyticsGranted({ piwikpro: true, gtag: false }, services, 'piwikpro'),
         ).toBe(true);
+    });
+
+    test('keeps denied Tarteaucitron consent denied and listeners active when ?hidecookie=true is set', () => {
+        const originalWindow = globalThis.window;
+        const originalDocument = globalThis.document;
+
+        const windowTarget = new EventTarget();
+        const documentTarget = new EventTarget();
+        const bodyTarget = new EventTarget();
+        const mockWindow = Object.assign(windowTarget, {
+            location: {
+                href: 'https://press.example.com/story?hidecookie=true',
+                hash: '',
+            },
+            tarteaucitron: {
+                state: { gtag: false } as Record<string, boolean | 'wait'>,
+                services: { gtag: { type: 'analytic' } },
+            },
+        });
+        const mockDocument = Object.assign(documentTarget, {
+            cookie: '',
+            body: bodyTarget,
+        });
+
+        Object.defineProperty(globalThis, 'window', {
+            configurable: true,
+            writable: true,
+            value: mockWindow,
+        });
+        Object.defineProperty(globalThis, 'document', {
+            configurable: true,
+            writable: true,
+            value: mockDocument,
+        });
+
+        try {
+            expect(isHideCookieActive()).toBe(true);
+            expect(isSiteScriptCookieManagerPreview()).toBe(false);
+
+            let latestConsent: { categories: ConsentCategory[] } | undefined;
+            const cleanup = bindSiteScriptCookieBridge({
+                analyticsCategory: null,
+                bridge: 'tarteaucitron',
+                preferencesHref: '#tarteaucitron',
+                registerPreferencesHref: () => {},
+                registerUpdatePreferencesCallback: () => {},
+                setConsent: (consent) => {
+                    latestConsent = consent;
+                },
+            });
+
+            // Denied analytics stays denied even with ?hidecookie=true
+            expect(latestConsent).toEqual({ categories: [ConsentCategory.NECESSARY] });
+            expect(isAnalyticsConsentGranted(Newsroom.TrackingPolicy.STRICT, latestConsent)).toBe(
+                false,
+            );
+
+            // Listeners remain attached so a later CMP update propagates
+            mockWindow.tarteaucitron.state.gtag = true;
+            mockDocument.dispatchEvent(new Event('tac.close_panel'));
+            expect(latestConsent).toEqual({
+                categories: [
+                    ConsentCategory.NECESSARY,
+                    ConsentCategory.FIRST_PARTY_ANALYTICS,
+                    ConsentCategory.THIRD_PARTY_COOKIES,
+                ],
+            });
+            expect(isAnalyticsConsentGranted(Newsroom.TrackingPolicy.STRICT, latestConsent)).toBe(
+                true,
+            );
+
+            cleanup?.();
+        } finally {
+            Object.defineProperty(globalThis, 'window', {
+                configurable: true,
+                writable: true,
+                value: originalWindow,
+            });
+            Object.defineProperty(globalThis, 'document', {
+                configurable: true,
+                writable: true,
+                value: originalDocument,
+            });
+        }
     });
 });
