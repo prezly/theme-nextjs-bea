@@ -11,8 +11,10 @@ interface Context {
     trackingPolicy: Newsroom['tracking_policy'];
     setConsent: Dispatch<SetStateAction<Consent | undefined>>;
     updatePreferences: () => void;
+    preferencesHref: string | null;
     isNavigatorSupportsCookies: boolean;
     registerUpdatePreferencesCallback: (callback: () => void) => void;
+    registerPreferencesHref: (href: string | null) => void;
 }
 
 export const context = createContext<Context>({
@@ -20,8 +22,10 @@ export const context = createContext<Context>({
     setConsent: () => undefined,
     trackingPolicy: Newsroom.TrackingPolicy.LENIENT,
     updatePreferences: () => undefined,
+    preferencesHref: null,
     isNavigatorSupportsCookies: true,
     registerUpdatePreferencesCallback: () => undefined,
+    registerPreferencesHref: () => undefined,
 });
 
 interface Props {
@@ -31,6 +35,7 @@ interface Props {
 
 export function CookieConsentProvider({ children, trackingPolicy }: Props) {
     const [consent, setConsent] = useState<Consent | undefined>(undefined);
+    const [preferencesHref, setPreferencesHref] = useState<string | null>(null);
     const updatePreferencesCallbackRef = useRef<null | (() => void)>(null);
     // biome-ignore lint/complexity/useOptionalChain: navigator can be undefined and will crash the code when using optional chaining
     const isNavigatorSupportsCookies = typeof navigator !== 'undefined' && navigator.cookieEnabled;
@@ -43,6 +48,10 @@ export function CookieConsentProvider({ children, trackingPolicy }: Props) {
         updatePreferencesCallbackRef.current = callback;
     }, []);
 
+    const registerPreferencesHref = useCallback((href: string | null) => {
+        setPreferencesHref(href);
+    }, []);
+
     return (
         <context.Provider
             value={{
@@ -51,7 +60,9 @@ export function CookieConsentProvider({ children, trackingPolicy }: Props) {
                 trackingPolicy,
                 setConsent,
                 updatePreferences,
+                preferencesHref,
                 registerUpdatePreferencesCallback,
+                registerPreferencesHref,
             }}
         >
             {children}
