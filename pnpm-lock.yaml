@@ -25,8 +25,8 @@ importers:
         specifier: ^1.57.0
         version: 1.61.1
       '@prezly/analytics-nextjs':
-        specifier: 4.3.2
-        version: 4.3.2(react@19.2.8)
+        specifier: 4.3.3
+        version: 4.3.3(react@19.2.8)
       '@prezly/content-renderer-react-js':
         specifier: 0.45.6
         version: 0.45.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -1414,8 +1414,8 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@prezly/analytics-nextjs@4.3.2':
-    resolution: {integrity: sha512-CF//sLvOkW60W1Faqb74SoEyKU0WoZAD2qxf6eU97YLwHjT2sGN7tYBXDaOQi1sT+6qmlhLg0SuprkMSRaiNcQ==}
+  '@prezly/analytics-nextjs@4.3.3':
+    resolution: {integrity: sha512-ZcunVE0ZSMM+YbTKGk9TT2l+al4ITQcF800b5fG+sQR5wH9PhiOBjqyGROMN9Qurpdlm8CufiXWyWOSVPifrKQ==}
     peerDependencies:
       react: ^17.x || ^18.x || ^19.x
 
@@ -5655,7 +5655,7 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@prezly/analytics-nextjs@4.3.2(react@19.2.8)':
+  '@prezly/analytics-nextjs@4.3.3(react@19.2.8)':
     dependencies:
       '@segment/analytics-next': 1.84.1
       plausible-tracker: 0.3.9
