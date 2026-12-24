@@ -50,6 +50,8 @@ interface Props {
     logoSize: ThemeSettings['logo_size'];
     mainSiteUrl: string | null;
     mainSiteLabel: string | null;
+    secondaryLinkUrl: string | null;
+    secondaryLinkLabel: string | null;
     newsrooms: PublicNewsroom[];
 }
 
@@ -188,6 +190,23 @@ export function Header({
         return urlPreview || props.mainSiteLabel;
     }
 
+    const secondaryLinkUrl = useMemo(() => {
+        if (isPreviewMode && previewSettings) {
+            return validateUrl(previewSettings.secondary_link_url || null);
+        }
+        const urlPreview = isPreviewMode && validateUrl(searchParams.get('secondary_link_url'));
+        if (urlPreview) return urlPreview;
+        return props.secondaryLinkUrl ? validateUrl(props.secondaryLinkUrl) : null;
+    }, [isPreviewMode, previewSettings, props.secondaryLinkUrl, searchParams]);
+
+    function getSecondaryLinkLabel() {
+        if (isPreviewMode && previewSettings) {
+            return previewSettings.secondary_link_label || null;
+        }
+        const urlPreview = isPreviewMode && searchParams.get('secondary_link_label');
+        return urlPreview || props.secondaryLinkLabel;
+    }
+
     const categoriesLayout = useMemo(() => {
         if (isPreviewMode && previewSettings) {
             const val = previewSettings.categories_layout;
@@ -207,6 +226,7 @@ export function Header({
         [
             isPreview || numberOfPublicGalleries > 0,
             mainSiteUrl,
+            secondaryLinkUrl,
             isCategoriesLayoutDropdown && translatedCategories.length > 0,
         ].filter(Boolean).length < 2;
 
@@ -304,6 +324,18 @@ export function Header({
                                                             : translations.mediaGallery.title
                                                     }
                                                 />
+                                            </ButtonLink>
+                                        </li>
+                                    )}
+                                    {secondaryLinkUrl && (
+                                        <li className={styles.navigationItem}>
+                                            <ButtonLink
+                                                href={secondaryLinkUrl.href}
+                                                variation="navigation"
+                                                className={styles.navigationButton}
+                                            >
+                                                {getSecondaryLinkLabel() ||
+                                                    humanizeUrl(secondaryLinkUrl)}
                                             </ButtonLink>
                                         </li>
                                     )}
