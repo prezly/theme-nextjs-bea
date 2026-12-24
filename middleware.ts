@@ -39,6 +39,7 @@ import {
     canRedirectToCanonicalStorySlug,
     extractLegacyLocaleStorySlug,
 } from './src/utils/legacyLocaleStoryRedirect';
+import { isPublicFile } from './src/utils/publicFiles';
 
 function parseNewsroomLocalesFromHeaders(headers: Headers): Locale.Code[] | undefined {
     const header = headers.get('X-Newsroom-Locales');
@@ -168,6 +169,15 @@ async function handleRequest(request: NextRequest) {
     const originalPathname = request.nextUrl.pathname;
     const strippedPathname = stripBasePath(originalPathname, basePathConfig);
     const isPrefixed = strippedPathname !== originalPathname;
+
+    // IntlMiddleware would treat a file in `public/` as an unknown route and
+    // rewrite it to a 404.
+    if (isPublicFile(strippedPathname)) {
+        if (!isPrefixed) return NextResponse.next();
+        const nextUrl = request.nextUrl.clone();
+        nextUrl.pathname = strippedPathname;
+        return NextResponse.rewrite(nextUrl);
+    }
 
     // API calls and the sitemap are tunnelled through the reverse-proxy prefix
     // (e.g. /<locale>/news/api/stories, a path the customer's proxy forwards).
