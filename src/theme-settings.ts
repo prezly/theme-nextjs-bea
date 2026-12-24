@@ -65,6 +65,7 @@ export interface ThemeSettings {
     header_image_placement: 'above' | 'below';
     header_link_color: string;
     layout: 'grid' | 'masonry';
+    logo_link_url: string | null;
     logo_size: string;
     main_logo: string | null;
     main_site_label: string | null;
@@ -101,6 +102,7 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
     header_image_placement: 'below',
     header_link_color: '#4b5563',
     layout: 'grid',
+    logo_link_url: null,
     logo_size: 'medium',
     main_logo: null,
     main_site_label: null,

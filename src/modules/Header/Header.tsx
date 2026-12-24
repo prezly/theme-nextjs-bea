@@ -37,6 +37,7 @@ export async function Header({ localeCode }: Props) {
             displayedLanguages={displayedLanguages.length}
             displayedGalleries={newsroom.public_galleries_number}
             categoriesLayout={settings.categories_layout}
+            logoLinkUrl={settings.logo_link_url}
             logoSize={settings.logo_size}
             mainSiteUrl={settings.main_site_url}
             mainSiteLabel={settings.main_site_label}

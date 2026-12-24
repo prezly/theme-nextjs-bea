@@ -46,6 +46,7 @@ interface Props {
     displayedGalleries: number;
     displayedLanguages: number;
     categoriesLayout: ThemeSettings['categories_layout'];
+    logoLinkUrl: string | null;
     logoSize: ThemeSettings['logo_size'];
     mainSiteUrl: string | null;
     mainSiteLabel: string | null;
@@ -161,6 +162,15 @@ export function Header({
         return urlPreview || props.logoSize;
     }, [isPreviewMode, previewSettings, props.logoSize, searchParams]);
 
+    const logoLinkUrl = useMemo(() => {
+        if (isPreviewMode && previewSettings) {
+            return validateUrl(previewSettings.logo_link_url || null);
+        }
+        const urlPreview = isPreviewMode && validateUrl(searchParams.get('logo_link_url'));
+        if (urlPreview) return urlPreview;
+        return props.logoLinkUrl ? validateUrl(props.logoLinkUrl) : null;
+    }, [isPreviewMode, previewSettings, props.logoLinkUrl, searchParams]);
+
     const mainSiteUrl = useMemo(() => {
         if (isPreviewMode && previewSettings) {
             return validateUrl(previewSettings.main_site_url || null);
@@ -209,7 +219,12 @@ export function Header({
                             <LogoPlaceholder newsroom={newsroom} />
                         ) : (
                             <Link
-                                href={{ routeName: 'index', params: { localeCode } }}
+                                href={
+                                    logoLinkUrl
+                                        ? logoLinkUrl.href
+                                        : { routeName: 'index', params: { localeCode } }
+                                }
+                                forceRefresh={Boolean(logoLinkUrl)}
                                 className={classNames(styles.newsroom, {
                                     [styles.withoutLogo]: !logo,
                                 })}
