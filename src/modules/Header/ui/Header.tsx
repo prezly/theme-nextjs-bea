@@ -201,7 +201,7 @@ export function Header({
 
     function getSecondaryLinkLabel() {
         if (isPreviewMode && previewSettings) {
-            return previewSettings.secondary_link_label || props.secondaryLinkLabel;
+            return previewSettings.secondary_link_label || null;
         }
         const urlPreview = isPreviewMode && searchParams.get('secondary_link_label');
         return urlPreview || props.secondaryLinkLabel;
