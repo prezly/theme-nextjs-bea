@@ -31,6 +31,8 @@ export function parsePreviewSearchParams(
         logo_link_url,
         logo_size,
         main_site_url,
+        secondary_link_label,
+        secondary_link_url,
         sharing_actions,
         sharing_placement,
         show_copy_content,
@@ -62,6 +64,8 @@ export function parsePreviewSearchParams(
         logo_link_url,
         logo_size,
         main_site_url,
+        secondary_link_label,
+        secondary_link_url,
         sharing_actions: parseArray<SocialNetwork>(
             sharing_actions,
             (item) => String(item) as SocialNetwork,

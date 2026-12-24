@@ -70,6 +70,8 @@ export interface ThemeSettings {
     main_logo: string | null;
     main_site_label: string | null;
     main_site_url: string | null;
+    secondary_link_label: string | null;
+    secondary_link_url: string | null;
     show_date: boolean;
     show_featured_categories: boolean;
     show_subtitle: boolean;
@@ -107,6 +109,8 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
     main_logo: null,
     main_site_label: null,
     main_site_url: null,
+    secondary_link_label: null,
+    secondary_link_url: null,
     show_date: true,
     show_featured_categories: true,
     sharing_actions: [

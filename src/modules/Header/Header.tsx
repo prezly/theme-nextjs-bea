@@ -41,6 +41,8 @@ export async function Header({ localeCode }: Props) {
             logoSize={settings.logo_size}
             mainSiteUrl={settings.main_site_url}
             mainSiteLabel={settings.main_site_label}
+            secondaryLinkUrl={settings.secondary_link_url}
+            secondaryLinkLabel={settings.secondary_link_label}
             newsrooms={sanitizeNewsrooms([newsroom, ...memberNewsrooms])}
         >
             <Languages localeCode={localeCode} memberNewsrooms={memberNewsrooms} />
