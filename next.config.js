@@ -3,6 +3,7 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 });
 const withThemeKitConfig = require('@prezly/theme-kit-nextjs/next-config').createNextConfig();
 const { withSentryConfig } = require('@sentry/nextjs/config');
+const fs = require('fs');
 const path = require('path');
 
 const globalSassImports = `\
@@ -16,11 +17,24 @@ const globalSassImports = `\
 // so set it in both. Leave unset for normal deployments.
 const assetPrefix = process.env.NEXT_PUBLIC_ASSET_PREFIX || undefined;
 
+// URL paths of the files in `public/`, for the middleware to let through.
+function listPublicFiles() {
+    const publicDir = path.join(__dirname, 'public');
+    if (!fs.existsSync(publicDir)) return [];
+
+    return fs
+        .readdirSync(publicDir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => path.relative(publicDir, path.join(entry.parentPath, entry.name)))
+        .map((file) => encodeURI(`/${file.split(path.sep).join('/')}`));
+}
+
 const moduleExports = withBundleAnalyzer(
     withThemeKitConfig({
         assetPrefix,
         env: {
             PREZLY_MODE: process.env.PREZLY_MODE,
+            THEME_PUBLIC_FILES: JSON.stringify(listPublicFiles()),
         },
         images: {
             loader: 'custom',
