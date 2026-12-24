@@ -18,8 +18,13 @@ export function CookieConsentLink({
     stopUsingCookiesLabel = 'Stop using cookies',
 }: Props) {
     const [mounted, setMounted] = useState(false);
-    const { consent, isNavigatorSupportsCookies, trackingPolicy, updatePreferences } =
-        useCookieConsent();
+    const {
+        consent,
+        isNavigatorSupportsCookies,
+        preferencesHref,
+        trackingPolicy,
+        updatePreferences,
+    } = useCookieConsent();
 
     useEffect(() => setMounted(true), []);
 
@@ -32,10 +37,26 @@ export function CookieConsentLink({
     }
 
     const isConsentGiven = consent && consent.categories.length > 1;
+    const label = isConsentGiven ? stopUsingCookiesLabel : startUsingCookiesLabel;
+
+    if (preferencesHref?.startsWith('#')) {
+        return (
+            <a
+                href={preferencesHref}
+                className={className}
+                onClick={(event) => {
+                    event.preventDefault();
+                    updatePreferences();
+                }}
+            >
+                {label}
+            </a>
+        );
+    }
 
     return (
         <button type="button" className={className} onClick={updatePreferences}>
-            {isConsentGiven ? stopUsingCookiesLabel : startUsingCookiesLabel}
+            {label}
         </button>
     );
 }
