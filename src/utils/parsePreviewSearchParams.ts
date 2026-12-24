@@ -28,6 +28,7 @@ export function parsePreviewSearchParams(
         header_image_placement,
         header_link_color,
         layout,
+        logo_link_url,
         logo_size,
         main_site_url,
         sharing_actions,
@@ -58,6 +59,7 @@ export function parsePreviewSearchParams(
         header_image_placement: parseHeaderImagePlacement(header_image_placement),
         header_link_color,
         layout: parseLayout(layout),
+        logo_link_url,
         logo_size,
         main_site_url,
         sharing_actions: parseArray<SocialNetwork>(
